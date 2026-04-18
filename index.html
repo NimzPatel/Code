@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dynamic Code Generator | Pro Version</title>
+    <title>SysCode.gen | Advanced Batch Studio</title>
     
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
     <style>
         /* Modern Dark Theme */
@@ -25,9 +26,9 @@
             font-family: 'Segoe UI', system-ui, sans-serif;
             display: flex;
             justify-content: center;
-            align-items: center;
+            align-items: flex-start;
             min-height: 100vh;
-            padding: 20px;
+            padding: 40px 20px;
         }
 
         .container {
@@ -37,38 +38,39 @@
             padding: 40px;
             border-radius: 20px;
             border: 1px solid rgba(255,255,255,0.05);
-            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.4);
             text-align: center;
         }
 
-        h1 { font-size: 2rem; margin-bottom: 10px; }
+        h1 { font-size: 2.5rem; margin-bottom: 5px; letter-spacing: -1px; }
         h1 span { color: var(--accent); }
-        p.subtitle { color: var(--text-muted); margin-bottom: 30px; }
+        p.subtitle { color: var(--text-muted); margin-bottom: 30px; font-size: 1rem;}
 
         /* Scanner Area */
         #reader-container {
             margin-bottom: 25px;
-            display: none; /* Hidden until activated */
+            display: none; 
             background: #0f172a;
             border-radius: 12px;
             overflow: hidden;
             border: 2px solid #334155;
         }
-        
         #reader { width: 100%; }
+        #reader__dashboard_section_csr button { padding: 10px; border-radius: 5px; background: var(--accent); border: none; cursor: pointer; margin: 5px; font-weight: bold;}
+        #reader__dashboard_section_csr span { color: white !important; }
 
         /* Configuration Deck */
         .config-deck {
-            background: rgba(15, 23, 42, 0.5);
-            padding: 25px;
+            background: rgba(15, 23, 42, 0.4);
+            padding: 30px;
             border-radius: 16px;
             border: 1px solid rgba(255,255,255,0.05);
             margin-bottom: 30px;
             text-align: left;
         }
 
-        .input-group { margin-bottom: 15px; }
-        .input-group label { display: block; margin-bottom: 8px; color: var(--text-muted); font-size: 0.9rem; font-weight: bold; text-transform: uppercase;}
+        .input-group { margin-bottom: 20px; }
+        .input-group label { display: block; margin-bottom: 10px; color: var(--text-muted); font-size: 0.85rem; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;}
         
         input[type="text"], select {
             width: 100%;
@@ -80,7 +82,7 @@
             font-size: 1rem;
             outline: none;
             transition: 0.2s;
-            font-family: monospace;
+            font-family: 'Courier New', Courier, monospace;
         }
 
         input:focus, select:focus { border-color: var(--accent); }
@@ -89,7 +91,7 @@
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 15px;
-            margin-top: 20px;
+            margin-top: 25px;
         }
 
         .btn {
@@ -100,12 +102,15 @@
             font-size: 1rem;
             cursor: pointer;
             transition: 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
         }
 
         .btn:active { transform: scale(0.98); }
         .btn-scan { background: #f8fafc; color: #0f172a; }
         .btn-generate { background: var(--accent); color: #0f172a; }
-        .btn-copy { background: transparent; border: 2px solid #334155; color: white; width: 100%; margin-top: 15px; display: none;}
         .btn:hover { opacity: 0.9; }
 
         /* Output Display */
@@ -115,21 +120,42 @@
             border-radius: 12px;
             padding: 20px;
             min-height: 150px;
-            max-height: 300px;
+            max-height: 500px;
             overflow-y: auto;
             text-align: left;
+            margin-bottom: 20px;
         }
 
-        .code-item {
+        /* NEW: Code Card styling for QR + Text */
+        .code-card {
+            display: flex;
+            align-items: center;
+            background: var(--surface);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #334155;
+            gap: 20px;
+        }
+
+        .qr-placeholder {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            flex-shrink: 0;
+            width: 120px;
+            height: 120px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .code-text {
             font-family: 'Courier New', Courier, monospace;
             font-size: 1.1rem;
             color: var(--accent);
-            background: rgba(56, 189, 248, 0.05);
-            padding: 10px;
-            border-radius: 8px;
-            margin-bottom: 8px;
-            border-left: 3px solid var(--accent);
-            word-wrap: break-word;
+            word-break: break-all;
+            line-height: 1.4;
         }
 
         #empty-msg {
@@ -139,20 +165,39 @@
             font-style: italic;
         }
 
-        @media (max-width: 600px) {
-            .controls { grid-template-columns: 1fr; }
+        .action-footer {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            display: none; /* Hidden until generated */
         }
-        
-        /* Overriding some ugly default scanner styles */
-        #reader__dashboard_section_csr button { padding: 10px; border-radius: 5px; background: var(--accent); border: none; cursor: pointer; margin: 5px;}
-        #reader__dashboard_section_csr span { color: white !important; }
+
+        .btn-secondary { background: transparent; border: 2px solid #334155; color: white; }
+        .btn-secondary:hover { border-color: var(--text-muted); }
+
+        footer { text-align: center; margin-top: 40px; color: #64748b; font-size: 0.85rem; }
+
+        @media (max-width: 600px) {
+            .controls, .action-footer { grid-template-columns: 1fr; }
+            .code-card { flex-direction: column; text-align: center; }
+        }
+
+        /* Print formatting */
+        @media print {
+            body { background: white; padding: 0; color: black; }
+            .container { box-shadow: none; border: none; max-width: 100%; padding: 0; }
+            .config-deck, .controls, .action-footer, footer, h1, .subtitle { display: none; }
+            .output-box { border: none; max-height: none; overflow: visible; background: white; }
+            .code-card { border: 1px solid #ccc; background: white; page-break-inside: avoid; }
+            .code-text { color: black; }
+        }
     </style>
 </head>
 <body>
 
     <div class="container">
         <h1>SysCode<span>.gen</span></h1>
-        <p class="subtitle">Batch Generation & Scanning Protocol</p>
+        <p class="subtitle">Visual Batch Generation & Scanning Protocol</p>
 
         <div id="reader-container">
             <div id="reader"></div>
@@ -160,7 +205,7 @@
 
         <div class="config-deck">
             <div class="input-group">
-                <label>1. Scanned Base Template</label>
+                <label>1. Scanned Base Template (Scan or Paste)</label>
                 <input type="text" id="baseTemplate" placeholder="Scan a barcode to populate..." value="01 | 01 | 4058546563820 | 0001 | 02TG32OLDCODE1234 | 018237050DG9 | M18FCHS-122">
             </div>
 
@@ -176,8 +221,8 @@
             </div>
 
             <div class="controls">
-                <button class="btn btn-scan" id="scanBtn" onclick="toggleScanner()">📷 Open Camera Scanner</button>
-                <button class="btn btn-generate" onclick="generateBatch()">⚡ Generate Batch</button>
+                <button class="btn btn-scan" id="scanBtn" onclick="toggleScanner()">📷 Open Camera</button>
+                <button class="btn btn-generate" onclick="generateBatch()">⚡ Generate Code & QR</button>
             </div>
         </div>
 
@@ -185,9 +230,12 @@
             <div id="empty-msg">Waiting for generation...</div>
         </div>
         
-        <button class="btn btn-copy" id="copyBtn" onclick="copyAll()">📋 Copy All to Clipboard</button>
+        <div class="action-footer" id="actionFooter">
+            <button class="btn btn-secondary" id="copyBtn" onclick="copyAll()">📋 Copy Text Data</button>
+            <button class="btn btn-secondary" onclick="window.print()">🖨️ Print QR Batch</button>
+        </div>
 
-        <footer style="text-align: center; margin-top: 30px; color: #64748b; font-size: 0.85rem;">
+        <footer>
             <p>Developed by <strong>Nimesh Patel</strong></p>
         </footer>
     </div>
@@ -205,28 +253,22 @@
                 container.style.display = "block";
                 html5QrcodeScanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: {width: 250, height: 100} }, false);
                 
-                html5QrcodeScanner.render(onScanSuccess, onScanFailure);
-                scanBtn.innerText = "🛑 Close Scanner";
+                html5QrcodeScanner.render(
+                    (decodedText) => {
+                        document.getElementById("baseTemplate").value = decodedText;
+                        toggleScanner();
+                        alert("Code scanned successfully!");
+                    }, 
+                    (error) => { /* Ignore background errors */ }
+                );
+                scanBtn.innerHTML = "🛑 Close Camera";
                 isScanning = true;
             } else {
                 html5QrcodeScanner.clear();
                 container.style.display = "none";
-                scanBtn.innerText = "📷 Open Camera Scanner";
+                scanBtn.innerHTML = "📷 Open Camera";
                 isScanning = false;
             }
-        }
-
-        function onScanSuccess(decodedText, decodedResult) {
-            // Put scanned text into the input box
-            document.getElementById("baseTemplate").value = decodedText;
-            
-            // Turn off scanner automatically after a successful scan
-            toggleScanner();
-            alert("Code scanned successfully! Ready to generate.");
-        }
-
-        function onScanFailure(error) {
-            // Handle background scanning errors (usually ignored)
         }
 
         // --- GENERATION LOGIC ---
@@ -243,65 +285,68 @@
             const template = document.getElementById("baseTemplate").value.trim();
             const qty = parseInt(document.getElementById("batchQuantity").value);
             const outputBox = document.getElementById("codeOutput");
-            const copyBtn = document.getElementById("copyBtn");
+            const actionFooter = document.getElementById("actionFooter");
 
-            if (!template) {
-                alert("Please scan a code or paste a template first!");
-                return;
-            }
+            if (!template) return alert("Please scan a code or paste a template first!");
 
-            // Split the scanned template by the pipe character
             const parts = template.split("|").map(s => s.trim());
+            if (parts.length < 5) return alert("Invalid template. Must have at least 5 sections separated by ' | '.");
 
-            if (parts.length < 5) {
-                alert("Invalid template format. Ensure it has at least 5 sections separated by ' | '.");
-                return;
-            }
+            const prefix = parts[4].substring(0, 6);
+            outputBox.innerHTML = ""; // Clear box
 
-            // Extract the prefix from Section 5 (first 6 characters)
-            const section5 = parts[4];
-            const prefix = section5.substring(0, 6);
-
-            let htmlString = "";
-
-            // Loop to generate the requested quantity
+            // Loop to create UI and Logic
             for (let i = 0; i < qty; i++) {
                 const newSuffix = generateRandomSuffix();
-                const newSection5 = prefix + newSuffix;
-                
-                // Clone the original parts array
                 const newParts = [...parts];
-                // Replace section 5 with the new dynamic one
-                newParts[4] = newSection5;
+                newParts[4] = prefix + newSuffix;
+                const finalCodeText = newParts.join(" | ");
 
-                // Join them back together
-                const finalCode = newParts.join(" | ");
+                // 1. Create Card Container
+                const card = document.createElement("div");
+                card.className = "code-card";
+
+                // 2. Create QR Code Box
+                const qrBox = document.createElement("div");
+                qrBox.className = "qr-placeholder";
                 
-                // Add to HTML display
-                htmlString += `<div class="code-item">${finalCode}</div>`;
+                // 3. Create Text Data Box
+                const textBox = document.createElement("div");
+                textBox.className = "code-text";
+                textBox.innerText = finalCodeText;
+
+                // 4. Assemble Card
+                card.appendChild(qrBox);
+                card.appendChild(textBox);
+                outputBox.appendChild(card);
+
+                // 5. Draw QR Code Image into the Box
+                new QRCode(qrBox, {
+                    text: finalCodeText,
+                    width: 100,
+                    height: 100,
+                    colorDark : "#000000",
+                    colorLight : "#ffffff",
+                    correctLevel : QRCode.CorrectLevel.L
+                });
             }
 
-            // Update UI
-            outputBox.innerHTML = htmlString;
-            copyBtn.style.display = "block";
+            // Show Print/Copy buttons
+            actionFooter.style.display = "grid";
         }
 
         // --- UTILITY ---
         function copyAll() {
-            const items = document.querySelectorAll(".code-item");
+            const items = document.querySelectorAll(".code-text");
             if (items.length === 0) return;
 
             let textToCopy = "";
-            items.forEach(item => {
-                textToCopy += item.innerText + "\n";
-            });
+            items.forEach(item => textToCopy += item.innerText + "\n");
 
             navigator.clipboard.writeText(textToCopy).then(() => {
                 const copyBtn = document.getElementById("copyBtn");
-                copyBtn.innerText = "✅ All Codes Copied!";
-                setTimeout(() => {
-                    copyBtn.innerText = "📋 Copy All to Clipboard";
-                }, 2000);
+                copyBtn.innerHTML = "✅ Copied!";
+                setTimeout(() => { copyBtn.innerHTML = "📋 Copy Text Data"; }, 2000);
             });
         }
     </script>
